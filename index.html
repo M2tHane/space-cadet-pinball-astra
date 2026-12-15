@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:,">
+  <title>3D Pinball for Windows – Space Cadet</title>
+  <style>
+    * { box-sizing: border-box }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000 }
+    body { display: grid; place-items: center; user-select: none; -webkit-user-select: none;
+           touch-action: none; overscroll-behavior: none }
+    canvas { display: block; width: min(100vw, 135.555556vh); max-height: 100vh;
+             height: auto; aspect-ratio: 1464 / 1080; outline: none; touch-action: none }
+    @supports (height: 100dvh) {
+      body { height: 100dvh }
+      canvas { width: min(100vw, 135.555556dvh); max-height: 100dvh }
+    }
+  </style>
+</head>
+<body>
+  <canvas width="1464" height="1080" tabindex="0" aria-label="Space Cadet pinball. Hold and release Space to launch. Use Z and / or the left and right arrow keys to flip. Press F1 for controls."></canvas>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
