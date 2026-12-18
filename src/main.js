@@ -9,13 +9,14 @@ const c=canvas.getContext('2d',{alpha:false});
 const draw=renderer(c);
 const params=new URLSearchParams(location.search);
 const capture=params.get('demo')==='1';
+if(capture)document.body.classList.add('demo');
 const audio=new Audio();
 audio.unlock();
 const game=new Game((name,value)=>audio.play(name,value),capture);
 game.xray=params.get('xray')==='1';
-const touch=matchMedia('(any-pointer: coarse)');
 const held=new Map();
-let hover=false,menu=-1,help=false,highlight=-1;
+const dockButtons=[...document.querySelectorAll('.dock button[data-action]')];
+let menu=-1,help=false,highlight=-1;
 const menus=[
   ['Game',0,110,['New Game','Auto-Play','X-Ray','Sound','Controls']],
   ['Options',110,248,['Auto-Play','X-Ray','Sound']],
@@ -23,41 +24,54 @@ const menus=[
 ];
 const keys={KeyZ:'Left',ArrowLeft:'Left',Slash:'Right',ArrowRight:'Right',
   Space:'Launch',KeyX:'Nudge L',Period:'Nudge R',KeyD:'Auto-Play',KeyV:'X-Ray',KeyM:'Sound',F2:'New Game',F1:'Controls'};
-const strip=['Left','Nudge L','Launch','Nudge R','Right','X-Ray','Auto-Play','Sound'];
 const short={'Auto-Play':'D','X-Ray':'V',Sound:'M','New Game':'F2',Controls:'F1'};
-const visible=()=>!capture&&(hover||touch.matches);
+function syncDock(){
+  const activeHeld=new Set(held.values());
+  for(const btn of dockButtons){
+    const action=btn.dataset.action;
+    const active=activeHeld.has(action)||(action==='Auto-Play'&&game.demoMode)||(action==='X-Ray'&&game.xray);
+    btn.dataset.active=active?'true':'false';
+    if(action==='Sound'){
+      const label=btn.querySelector('.label');
+      if(label)label.textContent=audio.muted?'Unmute':'Sound';
+    }
+  }
+}
 function reset(demo){
   menu=-1;help=false;held.clear();
   game.start(demo);
+  syncDock();
 }
 window.__PINBALL_API__={
   getState:()=>game.getState(),
   startDemo(){audio.unlock();reset(true)},
-  stopDemo(){game.setDemo(false)},
+  stopDemo(){game.setDemo(false);syncDock()},
   newGame(){reset(false)},
   launchBall(){audio.unlock();game.launch()},
-  setXRay(v){game.xray=!!v},
+  setXRay(v){game.xray=!!v;syncDock()},
 };
 
 function command(action,id){
   menu=-1;
   if(action==='Controls'){help=!help;return}
   if(action==='New Game'){reset(false);return}
-  if(action==='Sound'){audio.mute();return}
-  if(action==='X-Ray'){game.xray=!game.xray;return}
+  if(action==='Sound'){audio.mute();syncDock();return}
+  if(action==='X-Ray'){game.xray=!game.xray;syncDock();return}
   if(help)return;
-  if(action==='Auto-Play'){game.setDemo(!game.demoMode);return}
-  if(action==='Nudge L'||action==='Nudge R'){game.nudge(action==='Nudge L'?-1:1);return}
+  if(action==='Auto-Play'){game.setDemo(!game.demoMode);syncDock();return}
   held.set(id,action);
+  if(action==='Nudge L'||action==='Nudge R'){game.nudge(action==='Nudge L'?-1:1);syncDock();return}
   if(action==='Launch')game.charge(true);
-  else game.bats[action==='Left'?0:1].manual=true;
+  else if(action==='Left'||action==='Right')game.bats[action==='Left'?0:1].manual=true;
+  syncDock();
 }
 function release(id){
   const action=held.get(id);
   held.delete(id);
-  if(!action||[...held.values()].includes(action))return;
+  if(!action||[...held.values()].includes(action)){syncDock();return}
   if(action==='Launch')game.charge(false);
-  else game.bats[action==='Left'?0:1].manual=false;
+  else if(action==='Left'||action==='Right')game.bats[action==='Left'?0:1].manual=false;
+  syncDock();
 }
 window.addEventListener('keydown',e=>{
   if(e.code==='Escape'){menu=-1;help=false;return}
@@ -70,8 +84,19 @@ window.addEventListener('blur',()=>{
   held.clear();
   game.bats.forEach(b=>b.manual=false);
   game.pulling=false;
-  hover=false;
+  syncDock();
 });
+for(const btn of dockButtons){
+  btn.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    audio.unlock();
+    btn.setPointerCapture(e.pointerId);
+    command(btn.dataset.action,`dock:${e.pointerId}`);
+  });
+  btn.addEventListener('lostpointercapture',e=>release(`dock:${e.pointerId}`));
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+}
+syncDock();
 function position(e){
   const r=canvas.getBoundingClientRect();
   return [(e.clientX-r.left)*1464/r.width,(e.clientY-r.top)*1080/r.height];
@@ -81,12 +106,10 @@ function rowAt(x,y){
   return Math.floor((y-52)/60);
 }
 canvas.onpointermove=e=>{
-  hover=true;
   const [x,y]=position(e);
   highlight=rowAt(x,y);
-  canvas.style.cursor=y<52||menu>=0||help||(visible()&&y>986)?'pointer':'default';
+  canvas.style.cursor=y<52||menu>=0||help?'pointer':'default';
 };
-canvas.onpointerleave=()=>{hover=false};
 canvas.onpointerdown=e=>{
   audio.unlock();
   canvas.setPointerCapture(e.pointerId);
@@ -102,9 +125,7 @@ canvas.onpointerdown=e=>{
     if(action)command(action,e.pointerId);
     return;
   }
-  if(visible()&&y>=986&&x>=12&&x<1452){
-    command(strip[Math.floor((x-12)/180)],e.pointerId);
-  }else if(!capture&&e.pointerType==='touch'){
+  if(!capture&&e.pointerType==='touch'){
     command(x>740?'Launch':x<445?'Left':'Right',e.pointerId);
   }
 };
@@ -139,15 +160,6 @@ function ui(){
     c.fillStyle='white';c.fillText('Space Cadet   •   Controls',395,289);c.fillText('×',1048,288);
     c.fillStyle='#191925';
     ['Z / ←     and     / or →     Left and right flippers','Space     Hold and release to launch','X   /   .     Nudge left or right','D   /   V     Auto-Play  /  X-Ray physics & waveform','M            Sound on or off','F2           New game','Hit the center targets, then score 9 hits.','Click to close or press Esc'].forEach((s,i)=>c.fillText(s,395,362+54*i));
-  }else if(visible()){
-    box(c,12,986,1440,84,'#111328e6','#d6daff75',2,40);
-    c.textAlign='center';c.font='500 28px Arial';
-    strip.forEach((label,i)=>{
-      const active=[...held.values()].includes(label)||(label==='Auto-Play'&&game.demoMode)||(label==='X-Ray'&&game.xray);
-      if(active)box(c,18+180*i,992,168,72,'#49427c',null,1,36);
-      c.fillStyle=active?'white':'#deddf9';
-      c.fillText(label==='Sound'&&audio.muted?'Unmute':label,102+180*i,1038);
-    });
   }
   c.restore();
 }

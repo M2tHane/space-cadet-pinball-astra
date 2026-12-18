@@ -8,19 +8,60 @@
   <title>3D Pinball for Windows – Space Cadet</title>
   <style>
     * { box-sizing: border-box }
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #000 }
-    body { display: grid; place-items: center; user-select: none; -webkit-user-select: none;
-           touch-action: none; overscroll-behavior: none }
-    canvas { display: block; width: min(100vw, 135.555556vh); max-height: 100vh;
-             height: auto; aspect-ratio: 1464 / 1080; outline: none; touch-action: none }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000;
+                 font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center;
+           gap: 8px; padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+           user-select: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: none }
+    .stage { flex: 1 1 0; min-height: 0; width: 100%; container-type: size;
+             display: grid; place-items: center }
+    canvas { display: block; width: min(100cqw, calc(100cqh * 1464 / 1080));
+             max-width: 100%; max-height: 100%; height: auto;
+             aspect-ratio: 1464 / 1080; outline: none; touch-action: none }
+    .dock { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+            gap: 4px; max-width: 100%; padding: 4px 6px; border-radius: 999px;
+            background: #111328; border: 1px solid rgba(214, 218, 255, 0.24) }
+    .dock .sep { width: 1px; height: 20px; margin: 0 3px; background: rgba(214, 218, 255, 0.2) }
+    .dock button { appearance: none; border: 0; border-radius: 999px; padding: 6px 12px;
+                   background: transparent; color: #deddf9; font-family: inherit;
+                   font-weight: 500; font-size: 13px; line-height: 1;
+                   display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+                   touch-action: none; transition: background .1s ease, color .1s ease }
+    .dock button:hover { background: rgba(214, 218, 255, 0.1) }
+    .dock button[data-active="true"] { background: #49427c; color: #fff }
+    .dock kbd { font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+                padding: 2px 4px; border-radius: 4px; color: rgba(222, 221, 249, 0.72);
+                background: rgba(255, 255, 255, 0.08) }
+    .dock button[data-active="true"] kbd { color: #fff; background: rgba(255, 255, 255, 0.16) }
+    body.demo { padding: 0; gap: 0 }
+    body.demo .dock { display: none }
     @supports (height: 100dvh) {
       body { height: 100dvh }
-      canvas { width: min(100vw, 135.555556dvh); max-height: 100dvh }
+    }
+    @media (max-width: 760px) {
+      body { gap: 6px; padding: 4px 6px calc(6px + env(safe-area-inset-bottom, 0px)) }
+      .dock { border-radius: 16px; padding: 5px }
+      .dock .sep { display: none }
+      .dock button { padding: 9px 11px; font-size: 12px }
+      .dock kbd { display: none }
     }
   </style>
 </head>
 <body>
-  <canvas width="1464" height="1080" tabindex="0" aria-label="Space Cadet pinball. Hold and release Space to launch. Use Z and / or the left and right arrow keys to flip. Press F1 for controls."></canvas>
+  <main class="stage">
+    <canvas width="1464" height="1080" tabindex="0" aria-label="Space Cadet pinball. Hold and release Space to launch. Use Z and / or the left and right arrow keys to flip. Press F1 for controls."></canvas>
+  </main>
+  <nav class="dock" aria-label="Pinball controls">
+    <button type="button" data-action="Left">Left<kbd>Z</kbd></button>
+    <button type="button" data-action="Nudge L">Nudge L<kbd>X</kbd></button>
+    <button type="button" data-action="Launch">Launch<kbd>Space</kbd></button>
+    <button type="button" data-action="Nudge R">Nudge R<kbd>.</kbd></button>
+    <button type="button" data-action="Right">Right<kbd>/</kbd></button>
+    <span class="sep" aria-hidden="true"></span>
+    <button type="button" data-action="X-Ray">X-Ray<kbd>V</kbd></button>
+    <button type="button" data-action="Auto-Play">Auto-Play<kbd>D</kbd></button>
+    <button type="button" data-action="Sound"><span class="label">Sound</span><kbd>M</kbd></button>
+  </nav>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
